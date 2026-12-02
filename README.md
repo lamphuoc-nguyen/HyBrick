@@ -224,22 +224,31 @@ database.
 
 ```
 hybrick/
-├── backend/                     Spring Boot control plane, worker, and SSE logs
-│   └── src/main/java/io/hybrick/
-│       ├── project/             Apps, ports, resource limits
-│       ├── envvar/              Environment variables and AES-256 secrets
-│       ├── deployment/          State machine, queue worker, lifecycle
-│       ├── detector/            Language detection and Dockerfile generation
-│       ├── docker/              Docker Engine client
-│       ├── proxy/               Reverse proxy configuration and safe reload
-│       ├── tunnel/              Public tunnels with TTL and guards
-│       └── common/              Error handling and correlation ids
-├── deploy/                      Docker Compose packaging, one-command setup
-│   ├── docker-compose.yml
+├── .github/workflows/
+│   └── ci-release.yml           Test, build the Docker image, publish a GitHub Release on v* tags
+├── backend/                     Spring Boot modular monolith (control plane + worker + SSE)
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/io/hybrick/
+│       │   ├── project/         Apps, ports, resource limits
+│       │   ├── envvar/          Environment variables and AES-256 secrets
+│       │   ├── deployment/      State machine, async worker, SSE logs
+│       │   ├── detector/        Stack/port/.env.example detection, Dockerfile generation
+│       │   ├── docker/          Docker Engine client (host /var/run/docker.sock)
+│       │   ├── proxy/           Internal reverse proxy (optional)
+│       │   ├── tunnel/          Public tunnels with TTL and guards
+│       │   └── cleanup/         Temp builds, dangling images, build cache, reconciliation
+│       └── resources/
+│           ├── application.yml  Reads configuration from .env
+│           └── db/migration/    Flyway SQL migrations (PostgreSQL)
+├── deploy/                      One-command self-hosting kit
+│   ├── docker-compose.yml       postgres + backend (mounts the host Docker socket)
 │   ├── .env.example
 │   └── scripts/setup.sh
 ├── docs/                        Community documentation
-├── .github/workflows/ci.yml
+├── .gitattributes               Forces LF for *.sh and Dockerfile* on Windows checkouts
+├── .gitignore
 ├── LICENSE                      Apache License 2.0
 ├── CONTRIBUTING.md
 ├── SECURITY.md
