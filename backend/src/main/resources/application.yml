@@ -1,0 +1,72 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hybrick-control-plane
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/hybrick;DB_CLOSE_ON_EXIT=FALSE}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER:}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: ${HYBRICK_H2_CONSOLE:false}
+  jackson:
+    default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: ${HYBRICK_HEALTH_SHOW_DETAILS:never}
+
+hybrick:
+  # Base64 encoded 32-byte key used to encrypt secret environment variables with AES-256-GCM.
+  master-key: ${HYBRICK_MASTER_KEY:}
+  docker:
+    enabled: ${HYBRICK_DOCKER_ENABLED:true}
+    socket-path: ${HYBRICK_DOCKER_SOCKET:/var/run/docker.sock}
+    image-prefix: ${HYBRICK_IMAGE_PREFIX:hybrick}
+    network: ${HYBRICK_DOCKER_NETWORK:bridge}
+    build-timeout-minutes: ${HYBRICK_BUILD_TIMEOUT_MINUTES:20}
+  proxy:
+    enabled: ${HYBRICK_PROXY_ENABLED:false}
+    config-dir: ${HYBRICK_PROXY_CONFIG_DIR:/etc/nginx/conf.d}
+    public-base-domain: ${HYBRICK_PUBLIC_BASE_DOMAIN:localhost}
+    reload-command: ${HYBRICK_PROXY_RELOAD_CMD:nginx -s reload}
+    validate-command: ${HYBRICK_PROXY_VALIDATE_CMD:nginx -t}
+    upstream-host: ${HYBRICK_PROXY_UPSTREAM_HOST:127.0.0.1}
+  tunnel:
+    enabled: ${HYBRICK_TUNNEL_ENABLED:false}
+    binary: ${HYBRICK_TUNNEL_BINARY:cloudflared}
+    ttl-minutes: ${HYBRICK_TUNNEL_TTL_MINUTES:60}
+    max-active: ${HYBRICK_TUNNEL_MAX_ACTIVE:3}
+    startup-timeout-seconds: ${HYBRICK_TUNNEL_STARTUP_TIMEOUT_SECONDS:30}
+  worker:
+    threads: ${HYBRICK_WORKER_THREADS:2}
+    poll-interval-ms: ${HYBRICK_WORKER_POLL_INTERVAL_MS:2000}
+    host-port-range-start: ${HYBRICK_HOST_PORT_RANGE_START:20000}
+    host-port-range-end: ${HYBRICK_HOST_PORT_RANGE_END:20999}
+
+logging:
+  level:
+    root: INFO
+    io.hybrick: ${HYBRICK_LOG_LEVEL:INFO}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{requestId:-}] %-40.40logger{39} : %m%n"

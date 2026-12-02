@@ -1,0 +1,45 @@
+# Build output
+target/
+build/
+*.jar
+*.war
+*.class
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# Runtime data
+data/
+*.db
+*.mv.db
+*.trace.db
+logs/
+*.log
+
+# Local configuration and secrets
+.env
+.env.local
+*.pem
+*.key
+!**/certs/.gitkeep
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+*.swp
+*.swo
+*~
