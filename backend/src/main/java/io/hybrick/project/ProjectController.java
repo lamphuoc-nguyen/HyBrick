@@ -58,6 +58,7 @@ public class ProjectController {
                 String.valueOf(request.getOrDefault("name", "")),
                 slug,
                 String.valueOf(request.getOrDefault("sourcePath", "")),
+                asInteger(request.get("containerPort"), 8080),
                 asDouble(request.get("cpuCores"), DEFAULT_CPU_CORES),
                 asInteger(request.get("memoryLimitMb"), DEFAULT_MEMORY_LIMIT_MB));
         return new ProjectResponse(projects.save(project));

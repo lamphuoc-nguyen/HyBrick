@@ -32,6 +32,9 @@ public class Project {
     @Column(name = "source_path", nullable = false)
     private String sourcePath;
 
+    @Column(name = "container_port", nullable = false)
+    private Integer containerPort;
+
     @Column(name = "cpu_cores", nullable = false)
     private Double cpuCores;
 
@@ -41,11 +44,12 @@ public class Project {
     protected Project() {
     }
 
-    public Project(String name, String slug, String sourcePath, Double cpuCores,
-                   Integer memoryLimitMb) {
+    public Project(String name, String slug, String sourcePath, Integer containerPort,
+                   Double cpuCores, Integer memoryLimitMb) {
         this.name = name;
         this.slug = slug;
         this.sourcePath = sourcePath;
+        this.containerPort = containerPort;
         this.cpuCores = cpuCores;
         this.memoryLimitMb = memoryLimitMb;
     }
@@ -80,6 +84,14 @@ public class Project {
 
     public void setSourcePath(String sourcePath) {
         this.sourcePath = sourcePath;
+    }
+
+    public Integer getContainerPort() {
+        return containerPort;
+    }
+
+    public void setContainerPort(Integer containerPort) {
+        this.containerPort = containerPort;
     }
 
     public Double getCpuCores() {

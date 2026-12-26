@@ -22,42 +22,56 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Creating a deployment records a {@code QUEUED} deployment row for a project; the deployment
  * worker (not yet implemented) picks it up and drives it through the build/run lifecycle. Getting
  * a deployment returns its current status and any recorded image/container details.
+ *
+ * <p>Endpoints:
+ * <ul>
+ *   <li>{@code POST /api/v1/projects/{projectId}/deployments} — create a queued deployment</li>
+ *   <li>{@code GET /api/v1/deployments/{id}} — get a deployment by id</li>
+ * </ul>
  */
 @RestController
-@RequestMapping("/api/v1/deployments")
+@RequestMapping("/api/v1")
 public class DeploymentController {
 
     private final ProjectRepository projects;
     private final DeploymentRepository deployments;
+    private final DeploymentLogStore logStore;
 
-    public DeploymentController(ProjectRepository projects, DeploymentRepository deployments) {
+    public DeploymentController(ProjectRepository projects,
+                                DeploymentRepository deployments,
+                                DeploymentLogStore logStore) {
         this.projects = projects;
         this.deployments = deployments;
+        this.logStore = logStore;
     }
 
     /**
      * Creates a new queued deployment for a project.
      *
-     * @param request the request body; may carry {@code versionTag}. Defaults to a timestamp-based
-     *                tag when absent.
+     * @param projectId the project to deploy
+     * @param request   the request body; may carry {@code versionTag}. Defaults to a timestamp-based
+     *                  tag when absent.
      * @return the created deployment with HTTP 201
      * @throws ResponseStatusException HTTP 404 when the project does not exist
      */
-    @PostMapping
+    @PostMapping("/projects/{projectId}/deployments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public DeploymentResponse create(@PathVariable String id,
+    public DeploymentResponse create(@PathVariable String projectId,
                                      @Valid @RequestBody DeploymentCreateRequest request) {
-        Project project = projects.findById(parseUuid(id))
+        UUID uuid = parseUuid(projectId, "Project not found: ");
+        Project project = projects.findById(uuid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found: " + id));
+                        "Project not found: " + projectId));
 
         String versionTag = request.versionTag() != null && !request.versionTag().isBlank()
                 ? request.versionTag()
                 : "deploy-" + Instant.now().toEpochMilli();
 
         Deployment deployment = new Deployment(project, versionTag);
-        return new DeploymentResponse(deployments.save(deployment));
+        Deployment saved = deployments.save(deployment);
+        logStore.append(saved.getId(), "Deployment queued (version " + versionTag + ")");
+        return new DeploymentResponse(saved);
     }
 
     /**
@@ -65,20 +79,21 @@ public class DeploymentController {
      *
      * @throws ResponseStatusException HTTP 404 when no deployment has that id
      */
-    @GetMapping("/{id}")
+    @GetMapping("/deployments/{id}")
     @Transactional(readOnly = true)
     public DeploymentResponse get(@PathVariable String id) {
-        return deployments.findById(parseUuid(id))
+        UUID uuid = parseUuid(id, "Deployment not found: ");
+        return deployments.findById(uuid)
                 .map(DeploymentResponse::new)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Deployment not found: " + id));
     }
 
-    private UUID parseUuid(String id) {
+    private UUID parseUuid(String id, String notFoundMessage) {
         try {
             return UUID.fromString(id);
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Deployment not found: " + id);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFoundMessage + id);
         }
     }
 
