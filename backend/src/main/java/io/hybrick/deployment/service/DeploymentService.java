@@ -1,5 +1,7 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
+import io.hybrick.deployment.Deployment;
+import io.hybrick.deployment.DeploymentResponse;
 import java.util.UUID;
 
 /**

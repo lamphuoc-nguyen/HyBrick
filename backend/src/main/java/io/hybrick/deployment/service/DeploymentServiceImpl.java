@@ -1,6 +1,9 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
-import io.hybrick.common.ApiException;
+import io.hybrick.deployment.Deployment;
+import io.hybrick.deployment.DeploymentLogStore;
+import io.hybrick.deployment.DeploymentRepository;
+import io.hybrick.deployment.DeploymentResponse;
 import io.hybrick.project.Project;
 import io.hybrick.project.ProjectRepository;
 import java.time.Instant;
@@ -41,8 +44,8 @@ public class DeploymentServiceImpl implements DeploymentService {
     @Override
     public DeploymentResponse create(UUID projectId, String versionTag) {
         Project project = projects.findById(projectId)
-                .orElseThrow(() -> new ApiException("Project not found: " + projectId,
-                        HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new io.hybrick.common.ApiException(
+                        "Project not found: " + projectId, HttpStatus.NOT_FOUND));
 
         if (versionTag == null || versionTag.isBlank()) {
             versionTag = "deploy-" + Instant.now().toEpochMilli();
@@ -59,7 +62,7 @@ public class DeploymentServiceImpl implements DeploymentService {
     public DeploymentResponse get(UUID id) {
         return deployments.findById(id)
                 .map(DeploymentResponse::new)
-                .orElseThrow(() -> new ApiException("Deployment not found: " + id,
-                        HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new io.hybrick.common.ApiException(
+                        "Deployment not found: " + id, HttpStatus.NOT_FOUND));
     }
 }

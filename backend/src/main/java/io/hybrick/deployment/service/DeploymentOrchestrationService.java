@@ -1,13 +1,7 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
-import io.hybrick.docker.DockerException;
-import io.hybrick.docker.DockerService;
-import io.hybrick.project.Project;
-import java.nio.file.Path;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import io.hybrick.deployment.Deployment;
+import io.hybrick.deployment.DeploymentStatus;
 
 /**
  * Orchestrates the deployment lifecycle: build image, run container, and transition states.

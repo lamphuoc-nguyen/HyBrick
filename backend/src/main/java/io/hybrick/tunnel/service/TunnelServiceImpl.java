@@ -1,4 +1,4 @@
-package io.hybrick.tunnel;
+package io.hybrick.tunnel.service;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

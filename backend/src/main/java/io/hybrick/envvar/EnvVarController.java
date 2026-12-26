@@ -1,6 +1,6 @@
 package io.hybrick.envvar;
 
-import io.hybrick.common.ApiException;
+import io.hybrick.envvar.service.EnvVarService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;

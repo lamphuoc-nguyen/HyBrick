@@ -1,9 +1,9 @@
-package io.hybrick.proxy;
+package io.hybrick.proxy.service;
 
+import io.hybrick.proxy.NginxConfigRenderer;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**

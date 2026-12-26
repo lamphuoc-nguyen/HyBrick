@@ -1,5 +1,9 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
+import io.hybrick.deployment.Deployment;
+import io.hybrick.deployment.DeploymentLogStore;
+import io.hybrick.deployment.DeploymentRepository;
+import io.hybrick.deployment.DeploymentStatus;
 import io.hybrick.docker.DockerException;
 import io.hybrick.docker.DockerService;
 import io.hybrick.project.Project;

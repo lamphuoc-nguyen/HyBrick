@@ -1,6 +1,9 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
+import io.hybrick.deployment.DeploymentRepository;
+import io.hybrick.deployment.DeploymentLogStore;
 import java.util.UUID;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Business logic for deployment log access.
@@ -17,5 +20,5 @@ public interface DeploymentLogService {
     /**
      * Subscribes to SSE log streaming for a deployment.
      */
-    org.springframework.web.servlet.mvc.method.annotation.SseEmitter subscribe(UUID id);
+    SseEmitter subscribe(UUID id);
 }

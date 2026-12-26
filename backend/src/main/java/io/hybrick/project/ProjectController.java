@@ -1,6 +1,6 @@
 package io.hybrick.project;
 
-import io.hybrick.common.ApiException;
+import io.hybrick.project.service.ProjectService;
 import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;

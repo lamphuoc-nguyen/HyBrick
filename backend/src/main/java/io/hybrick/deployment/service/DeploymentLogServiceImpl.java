@@ -1,6 +1,8 @@
-package io.hybrick.deployment;
+package io.hybrick.deployment.service;
 
 import io.hybrick.common.ApiException;
+import io.hybrick.deployment.DeploymentRepository;
+import io.hybrick.deployment.DeploymentLogStore;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

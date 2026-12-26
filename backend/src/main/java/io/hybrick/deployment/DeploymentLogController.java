@@ -1,5 +1,6 @@
 package io.hybrick.deployment;
 
+import io.hybrick.deployment.service.DeploymentLogService;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,4 +1,4 @@
-package io.hybrick.proxy;
+package io.hybrick.proxy.service;
 
 import java.util.List;
 import java.util.Map;

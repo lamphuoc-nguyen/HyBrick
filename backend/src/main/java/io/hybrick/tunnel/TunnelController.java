@@ -1,5 +1,6 @@
 package io.hybrick.tunnel;
 
+import io.hybrick.tunnel.service.TunnelService;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
