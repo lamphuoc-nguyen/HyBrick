@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * <p>Every error response includes an HTTP {@code status} and a {@code correlationId} so clients
  * can correlate the response with server-side logs. {@link ResponseStatusException} is mapped to its
- * configured HTTP status; {@link ApiException} is mapped to HTTP 400.
+ * configured HTTP status; {@link ApiException} is mapped to the status it carries.
  */
 @RestControllerAdvice
 public class ProblemDetailAdvice {
@@ -32,14 +32,14 @@ public class ProblemDetailAdvice {
     }
 
     /**
-     * Handles HyBrick {@link ApiException} as HTTP 400.
+     * Handles HyBrick {@link ApiException} using the exception's HTTP status.
      */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, Object>> onApiException(ApiException ex,
                                                               HttpServletRequest request) {
-        Map<String, Object> body = problem(HttpStatus.BAD_REQUEST, ex.getMessage(),
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        HttpStatus status = ex.getStatus();
+        Map<String, Object> body = problem(status, ex.getMessage(), request.getRequestURI());
+        return ResponseEntity.status(status).body(body);
     }
 
     private Map<String, Object> problem(HttpStatus status, String title, String path) {

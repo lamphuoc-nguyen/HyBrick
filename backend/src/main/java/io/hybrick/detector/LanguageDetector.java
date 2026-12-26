@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
 /**
  * Detects the programming language of a project directory from its marker files.
@@ -17,6 +18,7 @@ import java.util.Map;
  * node, python, go, java, ruby, php, rust, static, unknown. A missing directory resolves to
  * {@link ProjectLanguage#UNKNOWN}.
  */
+@Component
 public class LanguageDetector {
 
     private static final Map<String, ProjectLanguage> MARKERS = new LinkedHashMap<>();

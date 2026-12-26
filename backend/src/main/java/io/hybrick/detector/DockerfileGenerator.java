@@ -1,6 +1,7 @@
 package io.hybrick.detector;
 
 import io.hybrick.project.ProjectLanguage;
+import org.springframework.stereotype.Component;
 
 /**
  * Generates a minimal {@code Dockerfile} for a detected project language and container port.
@@ -8,6 +9,7 @@ import io.hybrick.project.ProjectLanguage;
  * <p>Every language produces a non-empty Dockerfile that declares an {@code EXPOSE} directive for
  * the given port. Unknown languages emit a comment noting that the language could not be detected.
  */
+@Component
 public class DockerfileGenerator {
 
     /**

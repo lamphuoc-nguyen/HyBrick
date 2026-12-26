@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 /**
  * Renders an nginx configuration with one {@code server} block per route.
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
  * <p>Buffering is disabled so Server-Sent Events stream through without being held back, and the
  * read timeout is generous to accommodate long-lived connections.
  */
+@Component
 public class NginxConfigRenderer {
 
     /**
