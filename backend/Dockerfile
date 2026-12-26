@@ -8,28 +8,39 @@ WORKDIR /build
 COPY pom.xml ./
 RUN mvn -B -q dependency:go-offline
 
-COPY src ./src
-RUN mvn -B -q clean package -DskipTests
+# Tests run in CI, not in the image build: copy only the main sources and skip
+# test compilation entirely (-DskipTests would still compile them).
+COPY src/main ./src/main
+RUN mvn -B -q clean package -Dmaven.test.skip=true
 
 # ---- runtime stage -----------------------------------------------------
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-# The Docker CLI is used to reload nginx inside the reverse proxy container.
-# cloudflared provides the public tunnel feature.
+# git          : clone GIT_REPO projects before building them.
+# docker-cli   : drive the optional nginx container (docker exec ... nginx -s reload).
+# cloudflared  : public tunnel feature.
 ARG CLOUDFLARED_VERSION=2024.12.2
-RUN apk add --no-cache docker-cli wget ca-certificates \
-    && mkdir -p /var/run/docker.sock /app/data
+ARG TARGETARCH=amd64
+RUN apk add --no-cache git docker-cli wget ca-certificates \
+    && wget -q -O /usr/local/bin/cloudflared \
+       "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-${TARGETARCH}" \
+    && chmod +x /usr/local/bin/cloudflared
 
-RUN wget -q -O /usr/local/bin/cloudflared \
-       "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" \
-    && chmod +x /usr/local/bin/cloudflared \
-    || echo "warning: cloudflared could not be downloaded; the tunnel feature will be unavailable"
+# Run as a non-root user. Access to the host Docker socket is granted at runtime
+# by adding the socket's group id (DOCKER_GID) with `group_add` in docker-compose.
+# The directories below back named volumes; creating them here with the right
+# owner makes Docker initialise those volumes writable for this user.
+RUN addgroup -S -g 10001 hybrick \
+    && adduser -S -D -H -u 10001 -G hybrick hybrick \
+    && mkdir -p /app/data /var/cache/hybrick /etc/nginx/conf.d \
+    && chown -R hybrick:hybrick /app /var/cache/hybrick /etc/nginx/conf.d
+
+COPY --from=build --chown=hybrick:hybrick /build/target/hybrick-control-plane.jar app.jar
+
+USER hybrick
 
 VOLUME ["/app/data"]
-
-COPY --from=build /build/target/hybrick-control-plane.jar app.jar
-
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
