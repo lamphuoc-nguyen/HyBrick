@@ -1,7 +1,6 @@
 package io.hybrick.deployment.service;
 
-import io.hybrick.deployment.Deployment;
-import io.hybrick.deployment.DeploymentStatus;
+import io.hybrick.deployment.entity.Deployment;
 
 /**
  * Orchestrates the deployment lifecycle: build image, run container, and transition states.

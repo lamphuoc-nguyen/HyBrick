@@ -3,6 +3,8 @@ package io.hybrick.envvar;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.hybrick.common.config.ApiException;
+import io.hybrick.envvar.config.SecretCipher;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,14 +71,14 @@ class SecretCipherTest {
         String shortKey = java.util.Base64.getEncoder().encodeToString(new byte[16]);
 
         assertThatThrownBy(() -> SecretCipher.masterKeyFromBase64(shortKey))
-                .isInstanceOf(io.hybrick.common.ApiException.class)
+                .isInstanceOf(ApiException.class)
                 .hasMessageContaining("32 bytes");
     }
 
     @Test
     void rejectsMissingKeys() {
         assertThatThrownBy(() -> SecretCipher.masterKeyFromBase64("  "))
-                .isInstanceOf(io.hybrick.common.ApiException.class)
+                .isInstanceOf(ApiException.class)
                 .hasMessageContaining("required");
     }
 

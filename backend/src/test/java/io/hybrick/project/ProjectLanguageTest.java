@@ -2,6 +2,8 @@ package io.hybrick.project;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.hybrick.common.config.ApiException;
+import io.hybrick.project.config.ProjectLanguage;
 import org.junit.jupiter.api.Test;
 
 class ProjectLanguageTest {
@@ -16,7 +18,7 @@ class ProjectLanguageTest {
     @Test
     void rejectsUnknownLanguages() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> ProjectLanguage.fromSlug("cobol"))
-                .isInstanceOf(io.hybrick.common.ApiException.class)
+                .isInstanceOf(ApiException.class)
                 .hasMessageContaining("Unsupported language");
     }
 

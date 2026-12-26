@@ -2,6 +2,7 @@ package io.hybrick.proxy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.hybrick.proxy.config.NginxConfigRenderer;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

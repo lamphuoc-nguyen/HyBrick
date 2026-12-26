@@ -1,7 +1,7 @@
 package io.hybrick.detector.service;
 
-import io.hybrick.detector.LanguageDetector;
-import io.hybrick.project.ProjectLanguage;
+import io.hybrick.detector.config.LanguageDetector;
+import io.hybrick.project.config.ProjectLanguage;
 import java.nio.file.Path;
 import java.util.List;
 

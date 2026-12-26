@@ -3,7 +3,9 @@ package io.hybrick.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.hybrick.common.ApiException;
+import io.hybrick.common.config.ApiException;
+import io.hybrick.deployment.config.DeploymentState;
+import io.hybrick.deployment.config.DeploymentStateMachine;
 import org.junit.jupiter.api.Test;
 
 class DeploymentStateMachineTest {

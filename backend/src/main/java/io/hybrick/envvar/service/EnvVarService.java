@@ -1,6 +1,6 @@
 package io.hybrick.envvar.service;
 
-import io.hybrick.envvar.EnvVarResponse;
+import io.hybrick.envvar.config.EnvVarResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package io.hybrick.project.service;
 
-import io.hybrick.common.ApiException;
-import io.hybrick.project.ProjectResponse;
+import io.hybrick.common.config.ApiException;
+import io.hybrick.project.entity.ProjectResponse;
 import java.util.Map;
 import java.util.UUID;
 

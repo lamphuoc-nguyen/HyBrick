@@ -2,8 +2,8 @@ package io.hybrick;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.hybrick.envvar.EnvVarResponse;
-import io.hybrick.project.ProjectResponse;
+import io.hybrick.envvar.config.EnvVarResponse;
+import io.hybrick.project.entity.ProjectResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

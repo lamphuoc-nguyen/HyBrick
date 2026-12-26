@@ -2,7 +2,8 @@ package io.hybrick.detector;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.hybrick.project.ProjectLanguage;
+import io.hybrick.detector.config.LanguageDetector;
+import io.hybrick.project.config.ProjectLanguage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

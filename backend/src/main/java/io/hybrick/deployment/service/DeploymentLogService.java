@@ -1,7 +1,5 @@
 package io.hybrick.deployment.service;
 
-import io.hybrick.deployment.DeploymentRepository;
-import io.hybrick.deployment.DeploymentLogStore;
 import java.util.UUID;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 

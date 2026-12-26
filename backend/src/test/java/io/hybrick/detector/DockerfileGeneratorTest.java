@@ -2,7 +2,8 @@ package io.hybrick.detector;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.hybrick.project.ProjectLanguage;
+import io.hybrick.detector.config.DockerfileGenerator;
+import io.hybrick.project.config.ProjectLanguage;
 import org.junit.jupiter.api.Test;
 
 class DockerfileGeneratorTest {
