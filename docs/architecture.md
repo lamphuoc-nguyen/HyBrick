@@ -8,6 +8,8 @@ running container to the public internet through a short-lived Cloudflare quick 
 Everything HyBrick manages lives on the same Docker host as the control plane. There is
 no separate scheduler, no cluster agent, and no external build service.
 
+> **Current implementation status** — this document describes the full target design. The endpoints and behaviour below that are implemented in the current version: `POST/GET/PATCH/DELETE /api/v1/projects`, `PUT/GET /api/v1/projects/{id}/env-vars` (secret values AES-256-GCM encrypted and masked on read), and `GET /api/v1/tunnels` (reports `enabled: false` when tunnelling is disabled). Deployment creation (`POST /api/v1/projects/{id}/deployments`), log streaming (`GET /api/v1/deployments/{id}/logs`), and tunnel creation (`POST /api/v1/projects/{id}/tunnel`) are part of the target design and are not yet implemented. The worker, Docker, proxy-write, and tunnel packages described in the component diagram are likewise not yet built.
+
 ---
 
 ## 1. Component diagram
@@ -236,6 +238,8 @@ The exact column names are owned by the JPA entities; this is the logical model.
 | `sourcePath` | string | Absolute path on the Docker host where the source lives. |
 | `dockerfilePath` | string | Optional path to a custom Dockerfile relative to `sourcePath`. |
 | `createdAt` / `updatedAt` | timestamp | Bookkeeping. |
+
+> **API exposure note** — the database schema (`V1__init_schema.sql`) also defines `detected_stack` (language) and `container_port` on `projects`, but the project entity and API in this version expose only `id`, `name`, `slug`, `sourcePath`, `cpuCores`, and `memoryLimitMb`. Language detection and port assignment are planned for the deployment worker, not yet surfaced on the project record.
 
 **env_var**
 

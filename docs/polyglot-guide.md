@@ -54,6 +54,17 @@ The language only selects the Dockerfile template and the default port. Everythi
 about the project (port override, CPU and memory limits, environment variables) comes
 from the project record.
 
+> **Current implementation status** — the detector's marker precedence and default ports
+> in this document match the implementation exactly (`package.json` → node / `3000`,
+> `requirements.txt` → python / `8000`, `go.mod` → go / `8080`, `pom.xml` → java /
+> `8080`, `Gemfile` → ruby / `3000`, `composer.json` → php / `80`, `Cargo.toml` → rust /
+> `8080`, `index.html` → static / `80`, no marker → unknown / `8080`). The generated
+> Dockerfiles in this version are minimal single-stage forms that declare `EXPOSE` for
+> the configured port; the multi-stage "shape" illustrations in each recipe are the
+> target form as the build templates mature. Language detection itself is wired into
+> the project API but is not yet consumed by a deployment worker, so detected stacks are
+> not yet used to build images.
+
 ---
 
 ## Language recipes

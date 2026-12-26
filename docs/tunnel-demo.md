@@ -6,8 +6,16 @@ URL that anyone on the internet can open, without a DNS record, without a domain
 without a Cloudflare account.
 
 This is the fastest way to hand someone a link to a running app. It is also the
-easiest way to accidentally publish something you did not mean to publish. Read
-[Security caveats](#security-caveats) before you use it.
+easiest way to accidentally publish something you did not mean to publish. Read [Security caveats](#security-caveats) before you use it.
+
+> **Current implementation status** — this document describes the target tunnel feature.
+> In the current version, only `GET /api/v1/tunnels` exists, and it reports
+> `{"enabled": false}` when tunnelling is disabled (the default). Tunnel creation
+> (`POST /api/v1/projects/{id}/tunnel`), tunnel listing with active sessions, stopping
+> tunnels, the cloudflared integration, TTL sweeps, and the concurrency guard are part
+> of the target design and are not yet implemented. Enable `HYBRICK_TUNNEL_ENABLED=true`
+> and install `cloudflared` when you build that feature; the prerequisite steps below
+> apply at that point.
 
 - [Prerequisites](#prerequisites)
 - [The flow](#the-flow)

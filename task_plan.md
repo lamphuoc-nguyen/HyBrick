@@ -52,6 +52,12 @@ Phase 1
 - [x] Run `.\\mvnw.cmd verify` from `backend/` — full build, `BUILD SUCCESS`, jar packaged
 - **Status:** complete
 
+### Phase 7: Documentation sync (docs match implemented behaviour)
+- [x] architecture.md — implementation status callout; API exposure note on project data model
+- [x] polyglot-guide.md — detector marker precedence/default ports match implementation; Dockerfiles minimal in this version
+- [x] tunnel-demo.md — tunnel creation marked as target design, not yet implemented
+- **Status:** complete
+
 ## Key Questions
 
 1. Does Flyway run the PostgreSQL-specific V1 migration against H2 in tests? If yes, entities may need `@Table` + dialect tuning or migration must be skipped for H2.
