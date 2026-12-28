@@ -7,6 +7,9 @@ import io.hybrick.deployment.repository.DeploymentRepository;
 import io.hybrick.deployment.service.DeploymentOrchestrationService;
 import io.hybrick.docker.config.DockerException;
 import io.hybrick.docker.service.DockerService;
+import io.hybrick.envvar.config.SecretCipher;
+import io.hybrick.envvar.entity.EnvVariable;
+import io.hybrick.envvar.repository.EnvVarRepository;
 import io.hybrick.project.entity.Project;
 import io.hybrick.proxy.config.ProxyException;
 import io.hybrick.proxy.service.ProxyService;
@@ -15,6 +18,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -41,6 +45,8 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
     private final DeploymentLogStore logStore;
     private final ObjectProvider<DockerService> dockerService;
     private final ObjectProvider<ProxyService> proxyService;
+    private final EnvVarRepository envVarRepository;
+    private final SecretCipher secretCipher;
     private final boolean healthCheckEnabled;
     private final String healthCheckPath;
     private final long healthCheckIntervalMs;
@@ -53,6 +59,8 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
      * @param logStore             in-memory deployment log store
      * @param dockerService        optional Docker service (absent when Docker is disabled)
      * @param proxyService         optional proxy service (absent when proxy is disabled)
+     * @param envVarRepository     environment variable repository
+     * @param secretCipher         secret cipher for decrypting secret env var values
      * @param healthCheckEnabled   whether health checking is enabled
      * @param healthCheckPath      HTTP path for health checks
      * @param healthCheckIntervalMs interval between health check polls
@@ -62,6 +70,8 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
                                               DeploymentLogStore logStore,
                                               ObjectProvider<DockerService> dockerService,
                                               ObjectProvider<ProxyService> proxyService,
+                                              EnvVarRepository envVarRepository,
+                                              SecretCipher secretCipher,
                                               @Value("${hybrick.deployment.health-check-enabled:true}")
                                               boolean healthCheckEnabled,
                                               @Value("${hybrick.deployment.health-check-path:/}")
@@ -74,6 +84,8 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
         this.logStore = Objects.requireNonNull(logStore);
         this.dockerService = Objects.requireNonNull(dockerService);
         this.proxyService = Objects.requireNonNull(proxyService);
+        this.envVarRepository = Objects.requireNonNull(envVarRepository);
+        this.secretCipher = Objects.requireNonNull(secretCipher);
         this.healthCheckEnabled = healthCheckEnabled;
         this.healthCheckPath = healthCheckPath;
         this.healthCheckIntervalMs = healthCheckIntervalMs;
@@ -118,7 +130,7 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
             int hostPort = port;
             String containerName = "hybrick-" + project.getSlug() + "-"
                     + deployment.getId().toString().substring(0, 8);
-            Map<String, String> env = Map.of(); // TODO: populate from project env vars
+            Map<String, String> env = buildEnvMap(project);
             String containerId = docker.runContainer(
                     imageTag, containerName, port, hostPort, env,
                     project.getMemoryLimitMb() != null ? project.getMemoryLimitMb() : 512,
@@ -158,6 +170,33 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
         } catch (Exception e) {
             fail(deployment, "Unexpected error: " + e.getMessage());
         }
+    }
+
+    /**
+     * Builds the environment variable map for a project, decrypting secret values.
+     *
+     * @param project the project whose env vars to load
+     * @return map of env var key to decrypted value
+     */
+    private Map<String, String> buildEnvMap(Project project) {
+        Map<String, String> env = new HashMap<>();
+        for (EnvVariable envVar : envVarRepository.findByProjectOrderByVarKey(project)) {
+            String value;
+            if (envVar.isSecret()) {
+                try {
+                    value = secretCipher.decrypt(envVar.getVarValueEnc());
+                } catch (IllegalStateException e) {
+                    logStore.append(project.getId(),
+                            "Failed to decrypt secret env var " + envVar.getVarKey()
+                                    + ": " + e.getMessage());
+                    value = "";
+                }
+            } else {
+                value = envVar.getVarValueEnc();
+            }
+            env.put(envVar.getVarKey(), value);
+        }
+        return env;
     }
 
     /**
