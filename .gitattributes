@@ -1,0 +1,25 @@
+# Normalize text files to LF in the repository.
+* text=auto eol=lf
+
+# Files executed inside Linux containers or shells must keep LF on every OS,
+# otherwise Windows checkouts break with "bad interpreter" / "\r: command not found".
+*.sh            text eol=lf
+mvnw            text eol=lf
+Dockerfile*     text eol=lf
+*.dockerfile    text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.sql           text eol=lf
+.env.example    text eol=lf
+
+# Windows-only scripts keep CRLF.
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+
+# Binary files.
+*.jar           binary
+*.png           binary
+*.jpg           binary
+*.gif           binary
+*.ico           binary
+*.zip           binary
