@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,9 @@ public interface DeploymentRepository extends JpaRepository<Deployment, UUID>,
     List<Deployment> findByProjectOrderByCreatedAtDesc(Project project);
 
     boolean existsByProjectAndStatusIsNot(Project project, String status);
+
+    Optional<Deployment> findFirstByProjectIdAndStatusOrderByCreatedAtDesc(
+            @Param("projectId") UUID projectId, @Param("status") String status);
 
     /**
      * Claims the oldest QUEUED deployment for processing with a pessimistic write lock, so only
