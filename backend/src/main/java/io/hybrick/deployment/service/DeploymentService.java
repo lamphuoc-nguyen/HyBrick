@@ -1,6 +1,7 @@
 package io.hybrick.deployment.service;
 
 import io.hybrick.deployment.config.DeploymentResponse;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -23,4 +24,12 @@ public interface DeploymentService {
      * Returns the deployment with the given id.
      */
     DeploymentResponse get(UUID id);
+
+    /**
+     * Returns all deployments for a project, most recent first.
+     *
+     * @param projectId the project
+     * @return list of deployment responses, may be empty
+     */
+    List<DeploymentResponse> listByProject(UUID projectId);
 }

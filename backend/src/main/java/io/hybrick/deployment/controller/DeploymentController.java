@@ -3,6 +3,7 @@ package io.hybrick.deployment.controller;
 import io.hybrick.deployment.config.DeploymentResponse;
 import io.hybrick.deployment.service.DeploymentService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Endpoints:
  * <ul>
  *   <li>{@code POST /api/v1/projects/{projectId}/deployments} — create a queued deployment</li>
+ *   <li>{@code GET /api/v1/projects/{projectId}/deployments} — list deployments for a project</li>
  *   <li>{@code GET /api/v1/deployments/{id}} — get a deployment by id</li>
  * </ul>
  */
@@ -52,6 +54,17 @@ public class DeploymentController {
                 ? request.versionTag()
                 : null;
         return deploymentService.create(parseUuid(projectId), versionTag);
+    }
+
+    /**
+     * Returns all deployments for a project, most recent first.
+     *
+     * @param projectId the project
+     * @return list of deployment responses, may be empty
+     */
+    @GetMapping("/projects/{projectId}/deployments")
+    public List<DeploymentResponse> listByProject(@PathVariable String projectId) {
+        return deploymentService.listByProject(parseUuid(projectId));
     }
 
     /**
