@@ -1,13 +1,15 @@
 package io.hybrick.deployment.service.impl;
 
-import io.hybrick.deployment.entity.Deployment;
 import io.hybrick.deployment.config.DeploymentLogStore;
-import io.hybrick.deployment.repository.DeploymentRepository;
+import io.hybrick.deployment.entity.Deployment;
 import io.hybrick.deployment.entity.DeploymentStatus;
+import io.hybrick.deployment.repository.DeploymentRepository;
 import io.hybrick.deployment.service.DeploymentOrchestrationService;
 import io.hybrick.docker.config.DockerException;
 import io.hybrick.docker.service.DockerService;
 import io.hybrick.project.entity.Project;
+import io.hybrick.proxy.config.ProxyException;
+import io.hybrick.proxy.service.ProxyService;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
@@ -22,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Drives a deployment through the state machine: {@code QUEUED -> PACKAGING_AND_BUILDING ->
  * STARTING -> HEALTH_CHECKING -> RUNNING}. On any failure, marks the deployment {@code FAILED}
- * with an error summary and writes the reason to the log store.
+ * with an error summary and writes the reason to the log store. When a deployment reaches
+ * RUNNING, a proxy route is registered and nginx is reloaded.
  */
 @Service
 @Transactional
@@ -31,6 +34,7 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
     private final DeploymentRepository deployments;
     private final DeploymentLogStore logStore;
     private final ObjectProvider<DockerService> dockerService;
+    private final ObjectProvider<ProxyService> proxyService;
 
     /**
      * Creates the orchestration service.
@@ -38,13 +42,16 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
      * @param deployments   deployment repository
      * @param logStore      in-memory deployment log store
      * @param dockerService optional Docker service (absent when Docker is disabled)
+     * @param proxyService  optional proxy service (absent when proxy is disabled)
      */
     public DeploymentOrchestrationServiceImpl(DeploymentRepository deployments,
                                               DeploymentLogStore logStore,
-                                              ObjectProvider<DockerService> dockerService) {
+                                              ObjectProvider<DockerService> dockerService,
+                                              ObjectProvider<ProxyService> proxyService) {
         this.deployments = Objects.requireNonNull(deployments);
         this.logStore = Objects.requireNonNull(logStore);
         this.dockerService = Objects.requireNonNull(dockerService);
+        this.proxyService = Objects.requireNonNull(proxyService);
     }
 
     @Override
@@ -100,10 +107,30 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
             deployment.setStartedAt(Instant.now());
             logStore.append(id, "Deployment running on port " + port);
 
+            // Register proxy route and reload nginx
+            registerProxyRoute(id, project, port);
+
         } catch (DockerException e) {
             fail(deployment, "Docker error: " + e.getMessage());
+        } catch (ProxyException e) {
+            fail(deployment, "Proxy error: " + e.getMessage());
         } catch (Exception e) {
             fail(deployment, "Unexpected error: " + e.getMessage());
+        }
+    }
+
+    private void registerProxyRoute(UUID deploymentId, Project project, int port) {
+        ProxyService proxy = proxyService.getIfAvailable();
+        if (proxy == null) {
+            return;
+        }
+        proxy.registerRoute(project.getSlug(), port);
+        try {
+            proxy.validateAndReload();
+        } catch (ProxyException e) {
+            // Route was written but reload failed; log and continue
+            logStore.append(deploymentId, "Proxy route registered but reload failed: "
+                    + e.getMessage());
         }
     }
 
@@ -118,5 +145,25 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
         deployment.setFinishedAt(Instant.now());
         deployments.save(deployment);
         logStore.append(deployment.getId(), "FAILED: " + reason);
+
+        // Remove proxy route if it was registered
+        removeProxyRoute(deployment);
+    }
+
+    private void removeProxyRoute(Deployment deployment) {
+        ProxyService proxy = proxyService.getIfAvailable();
+        if (proxy == null) {
+            return;
+        }
+        Project project = deployment.getProject();
+        if (project != null) {
+            proxy.removeRoute(project.getSlug());
+            try {
+                proxy.validateAndReload();
+            } catch (ProxyException e) {
+                logStore.append(deployment.getId(), "Proxy route removed but reload failed: "
+                        + e.getMessage());
+            }
+        }
     }
 }
