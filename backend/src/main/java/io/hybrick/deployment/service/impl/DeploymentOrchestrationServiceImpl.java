@@ -10,12 +10,16 @@ import io.hybrick.docker.service.DockerService;
 import io.hybrick.project.entity.Project;
 import io.hybrick.proxy.config.ProxyException;
 import io.hybrick.proxy.service.ProxyService;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,27 +35,49 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrationService {
 
+    private static final String DEFAULT_HEALTH_CHECK_PATH = "/";
+
     private final DeploymentRepository deployments;
     private final DeploymentLogStore logStore;
     private final ObjectProvider<DockerService> dockerService;
     private final ObjectProvider<ProxyService> proxyService;
+    private final boolean healthCheckEnabled;
+    private final String healthCheckPath;
+    private final long healthCheckIntervalMs;
+    private final long healthCheckTimeoutMs;
 
     /**
      * Creates the orchestration service.
      *
-     * @param deployments   deployment repository
-     * @param logStore      in-memory deployment log store
-     * @param dockerService optional Docker service (absent when Docker is disabled)
-     * @param proxyService  optional proxy service (absent when proxy is disabled)
+     * @param deployments          deployment repository
+     * @param logStore             in-memory deployment log store
+     * @param dockerService        optional Docker service (absent when Docker is disabled)
+     * @param proxyService         optional proxy service (absent when proxy is disabled)
+     * @param healthCheckEnabled   whether health checking is enabled
+     * @param healthCheckPath      HTTP path for health checks
+     * @param healthCheckIntervalMs interval between health check polls
+     * @param healthCheckTimeoutMs  overall timeout for health checks
      */
     public DeploymentOrchestrationServiceImpl(DeploymentRepository deployments,
                                               DeploymentLogStore logStore,
                                               ObjectProvider<DockerService> dockerService,
-                                              ObjectProvider<ProxyService> proxyService) {
+                                              ObjectProvider<ProxyService> proxyService,
+                                              @Value("${hybrick.deployment.health-check-enabled:true}")
+                                              boolean healthCheckEnabled,
+                                              @Value("${hybrick.deployment.health-check-path:/}")
+                                              String healthCheckPath,
+                                              @Value("${hybrick.deployment.health-check-interval-ms:1000}")
+                                              long healthCheckIntervalMs,
+                                              @Value("${hybrick.deployment.health-check-timeout-ms:60000}")
+                                              long healthCheckTimeoutMs) {
         this.deployments = Objects.requireNonNull(deployments);
         this.logStore = Objects.requireNonNull(logStore);
         this.dockerService = Objects.requireNonNull(dockerService);
         this.proxyService = Objects.requireNonNull(proxyService);
+        this.healthCheckEnabled = healthCheckEnabled;
+        this.healthCheckPath = healthCheckPath;
+        this.healthCheckIntervalMs = healthCheckIntervalMs;
+        this.healthCheckTimeoutMs = healthCheckTimeoutMs;
     }
 
     @Override
@@ -88,19 +114,34 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
 
             Integer containerPort = project.getContainerPort();
             int port = containerPort != null ? containerPort : 8080;
+            // Use the container port as the host port so we know where to health check.
+            int hostPort = port;
             String containerName = "hybrick-" + project.getSlug() + "-"
                     + deployment.getId().toString().substring(0, 8);
             Map<String, String> env = Map.of(); // TODO: populate from project env vars
             String containerId = docker.runContainer(
-                    imageTag, containerName, port, 0, env,
+                    imageTag, containerName, port, hostPort, env,
                     project.getMemoryLimitMb() != null ? project.getMemoryLimitMb() : 512,
                     project.getCpuCores() != null ? project.getCpuCores() : 1.0);
             deployment.setContainerId(containerId);
-            logStore.append(id, "Container started: " + containerId);
+            deployment.setAssignedPort(hostPort);
+            logStore.append(id, "Container started: " + containerId + " on port " + hostPort);
 
             // --- HEALTH_CHECKING ---
             transition(deployment, DeploymentStatus.HEALTH_CHECKING);
-            logStore.append(id, "Running health checks");
+            logStore.append(id, "Running health checks on port " + hostPort);
+
+            if (healthCheckEnabled) {
+                boolean healthy = waitForHealthy(hostPort);
+                if (!healthy) {
+                    fail(deployment, "Health check failed: container did not become healthy "
+                            + "within " + healthCheckTimeoutMs + "ms");
+                    return;
+                }
+                logStore.append(id, "Health check passed");
+            } else {
+                logStore.append(id, "Health check disabled, skipping");
+            }
 
             // --- RUNNING ---
             transition(deployment, DeploymentStatus.RUNNING);
@@ -116,6 +157,49 @@ public class DeploymentOrchestrationServiceImpl implements DeploymentOrchestrati
             fail(deployment, "Proxy error: " + e.getMessage());
         } catch (Exception e) {
             fail(deployment, "Unexpected error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Polls the container's health check endpoint until it responds or the timeout expires.
+     *
+     * @param hostPort the host port the container is listening on
+     * @return {@code true} if the health check passed, {@code false} if it timed out
+     */
+    private boolean waitForHealthy(int hostPort) {
+        long deadline = System.currentTimeMillis() + healthCheckTimeoutMs;
+        URL healthUrl;
+        try {
+            healthUrl = new URL("http", "127.0.0.1", hostPort, healthCheckPath);
+        } catch (Exception e) {
+            return false;
+        }
+
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) healthUrl.openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(2000);
+                conn.setRequestMethod("GET");
+                int responseCode = conn.getResponseCode();
+                conn.disconnect();
+                // Any HTTP response means the container is listening.
+                if (responseCode >= 200 && responseCode < 600) {
+                    return true;
+                }
+            } catch (IOException e) {
+                // Container not yet listening; retry.
+            }
+            sleep(healthCheckIntervalMs);
+        }
+        return false;
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

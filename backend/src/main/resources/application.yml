@@ -63,6 +63,11 @@ hybrick:
     poll-interval-ms: ${HYBRICK_WORKER_POLL_INTERVAL_MS:2000}
     host-port-range-start: ${HYBRICK_HOST_PORT_RANGE_START:20000}
     host-port-range-end: ${HYBRICK_HOST_PORT_RANGE_END:20999}
+  deployment:
+    health-check-enabled: ${HYBRICK_DEPLOYMENT_HEALTH_CHECK_ENABLED:true}
+    health-check-path: ${HYBRICK_DEPLOYMENT_HEALTH_CHECK_PATH:/}
+    health-check-interval-ms: ${HYBRICK_DEPLOYMENT_HEALTH_CHECK_INTERVAL_MS:1000}
+    health-check-timeout-ms: ${HYBRICK_DEPLOYMENT_HEALTH_CHECK_TIMEOUT_MS:60000}
 
 logging:
   level:
