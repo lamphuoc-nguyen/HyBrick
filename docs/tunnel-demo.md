@@ -9,13 +9,13 @@ This is the fastest way to hand someone a link to a running app. It is also the
 easiest way to accidentally publish something you did not mean to publish. Read [Security caveats](#security-caveats) before you use it.
 
 > **Current implementation status** — this document describes the target tunnel feature.
-> In the current version, only `GET /api/v1/tunnels` exists, and it reports
-> `{"enabled": false}` when tunnelling is disabled (the default). Tunnel creation
-> (`POST /api/v1/projects/{id}/tunnel`), tunnel listing with active sessions, stopping
-> tunnels, the cloudflared integration, TTL sweeps, and the concurrency guard are part
-> of the target design and are not yet implemented. Enable `HYBRICK_TUNNEL_ENABLED=true`
-> and install `cloudflared` when you build that feature; the prerequisite steps below
-> apply at that point.
+> In the current version, `GET /api/v1/tunnels`, `POST /api/v1/projects/{id}/tunnel`,
+> and `DELETE /api/v1/tunnels/{sessionId}` are implemented. Tunnel creation starts a
+> cloudflared quick tunnel process, parses the public URL from its output, and returns
+> it with the session id and expiry. TTL sweeps and the concurrency guard are enforced.
+> The cloudflared binary must be installed on the host and `HYBRICK_TUNNEL_ENABLED=true`
+> must be set; otherwise the endpoints report `{"enabled": false}`. The prerequisite
+> steps below apply when building or operating this feature.
 
 - [Prerequisites](#prerequisites)
 - [The flow](#the-flow)
