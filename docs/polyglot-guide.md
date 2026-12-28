@@ -61,9 +61,8 @@ from the project record.
 > `8080`, `index.html` → static / `80`, no marker → unknown / `8080`). The generated
 > Dockerfiles in this version are minimal single-stage forms that declare `EXPOSE` for
 > the configured port; the multi-stage "shape" illustrations in each recipe are the
-> target form as the build templates mature. Language detection itself is wired into
-> the project API but is not yet consumed by a deployment worker, so detected stacks are
-> not yet used to build images.
+> target form as the build templates mature. Language detection is wired into the
+> project API and is consumed by the deployment worker to build images.
 
 ---
 

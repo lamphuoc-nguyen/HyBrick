@@ -8,7 +8,15 @@ running container to the public internet through a short-lived Cloudflare quick 
 Everything HyBrick manages lives on the same Docker host as the control plane. There is
 no separate scheduler, no cluster agent, and no external build service.
 
-> **Current implementation status** — this document describes the full target design. The endpoints and behaviour below that are implemented in the current version: `POST/GET/PATCH/DELETE /api/v1/projects`, `PUT/GET /api/v1/projects/{id}/env-vars` (secret values AES-256-GCM encrypted and masked on read), and `GET /api/v1/tunnels` (reports `enabled: false` when tunnelling is disabled). Deployment creation (`POST /api/v1/projects/{id}/deployments`), log streaming (`GET /api/v1/deployments/{id}/logs`), and tunnel creation (`POST /api/v1/projects/{id}/tunnel`) are part of the target design and are not yet implemented. The worker, Docker, proxy-write, and tunnel packages described in the component diagram are likewise not yet built.
+> **Current implementation status** — this document describes the full target design. All endpoints
+> and behaviour described here are implemented in the current version:
+> `POST/GET/PATCH/DELETE /api/v1/projects`, `PUT/GET /api/v1/projects/{id}/env-vars`
+> (secret values AES-256-GCM encrypted and masked on read),
+> `POST/GET /api/v1/projects/{id}/deployments` (list and create), `GET /api/v1/deployments/{id}`
+> (get one), `GET /api/v1/deployments/{id}/logs` (SSE log streaming),
+> `POST /api/v1/projects/{id}/tunnel`, `GET /api/v1/tunnels` (with sessions),
+> `DELETE /api/v1/tunnels/{sessionId}` (stop tunnel). The worker, Docker, proxy-write,
+> and tunnel packages described in the component diagram are all built.
 
 ---
 
