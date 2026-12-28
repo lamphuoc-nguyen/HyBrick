@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hybrick}
+      POSTGRES_USER: ${POSTGRES_USER:-hybrick}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hybrick}
+    volumes:
+      - hybrick-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hybrick} -d ${POSTGRES_DB:-hybrick}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hybrick-net
+
+  control-plane:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: hybrick-control-plane:latest
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-hybrick}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-hybrick}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-hybrick}
+      SPRING_DATASOURCE_DRIVER: org.postgresql.Driver
+      SPRING_JPA_DDL_AUTO: update
+      HYBRICK_MASTER_KEY: ${HYBRICK_MASTER_KEY}
+      HYBRICK_DOCKER_ENABLED: "true"
+      HYBRICK_DOCKER_SOCKET: /var/run/docker.sock
+      HYBRICK_IMAGE_PREFIX: hybrick
+      HYBRICK_DOCKER_NETWORK: hybrick-net
+      HYBRICK_BUILD_TIMEOUT_MINUTES: "20"
+      HYBRICK_PROXY_ENABLED: "true"
+      HYBRICK_PROXY_CONFIG_DIR: /etc/nginx/conf.d
+      HYBRICK_PUBLIC_BASE_DOMAIN: ${HYBRICK_PUBLIC_BASE_DOMAIN:-localhost}
+      HYBRICK_PROXY_RELOAD_CMD: "nginx -s reload"
+      HYBRICK_PROXY_VALIDATE_CMD: "nginx -t"
+      HYBRICK_PROXY_UPSTREAM_HOST: control-plane
+      HYBRICK_TUNNEL_ENABLED: "false"
+      HYBRICK_TUNNEL_BINARY: cloudflared
+      HYBRICK_TUNNEL_TTL_MINUTES: "60"
+      HYBRICK_TUNNEL_MAX_ACTIVE: "3"
+      HYBRICK_TUNNEL_STARTUP_TIMEOUT_SECONDS: "30"
+      HYBRICK_WORKER_THREADS: "2"
+      HYBRICK_WORKER_POLL_INTERVAL_MS: "2000"
+      HYBRICK_HOST_PORT_RANGE_START: "20000"
+      HYBRICK_HOST_PORT_RANGE_END: "20999"
+      HYBRICK_LOG_LEVEL: INFO
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - hybrick-build-cache:/var/cache/hybrick
+      - /srv/apps:/srv/apps
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hybrick-net
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      control-plane:
+        condition: service_started
+    networks:
+      - hybrick-net
+
+volumes:
+  hybrick-postgres-data:
+  hybrick-build-cache:
+
+networks:
+  hybrick-net:
+    driver: bridge
